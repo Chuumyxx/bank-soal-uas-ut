@@ -1,18 +1,18 @@
-# Bank Soal UAS UT: Basis Data (MSIM4206)
+# Bank Soal UAS UT · Basis Data (MSIM4206)
 
-Aplikasi latihan soal satu halaman (`index.html`) untuk persiapan UAS Semester 2, S1 Sistem Informasi, Universitas Terbuka.
+Aplikasi latihan soal satu file (`index.html`), jalan di PC dan HP, tanpa instalasi.
 
-- 3 set, 30 soal: Modul 1 Tes Formatif 1 (foto buku hlm. 1.16-1.17) dan dua set kuis dari screenshot.
-- Teks soal disalin persis dari sumber, dengan foto atau screenshot asli di setiap soal.
-- Pembahasan tiap pilihan muncul setelah menjawab. Pembahasan adalah analisis, bukan kunci resmi buku.
-- Kunci buku bisa diisi di tab "Kunci & hasil". Jawaban dan kunci tersimpan di browser (localStorage).
+- 2 mata kuliah (Basis Data 18 set, Struktur Data 27 set), 448 soal, teks disalin persis dari sumber. Soal yang sama tidak dimasukkan dua kali.
+- Diagram dan simbol soal digambar ulang sebagai grafik vektor di dalam aplikasi (bukan screenshot).
+- Setiap pilihan punya pembahasan. Struktur Data Set A-I memakai kunci buku (Tes Formatif 1-3, tiga foto kunci); set lain masih analisis, isi kunci buku di tab "Kunci & hasil".
+- Jawaban dan kunci tersimpan di browser masing-masing (localStorage), tidak tersinkron antar perangkat.
 
-## Cara pakai
-Buka `index.html` di browser. Tidak perlu instalasi atau server.
+## Pasang di GitHub Pages
+1. Upload `index.html` ke repo.
+2. Settings → Pages → Branch `main`, folder `/ (root)` → Save.
+3. Buka `https://<username>.github.io/<nama-repo>/`
+- Suara: "ting" saat jawaban benar, "toot" saat salah. Bisa dimatikan lewat tombol Suara di bagian atas.
 
-## Menayangkan lewat GitHub Pages
-1. Settings > Pages > Source: Deploy from a branch > `main` / `(root)`.
-2. Buka alamat yang diberikan GitHub Pages.
-
-## Catatan
-Repo ini memuat foto halaman buku Penerbit Universitas Terbuka. Gunakan repo **private** untuk pemakaian pribadi. GitHub Pages untuk repo private membutuhkan paket berbayar.
+## Berkas yang harus ikut di-upload
+`index.html`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`, `sw.js` (agar bisa dibuka tanpa internet).
+Ikon aplikasi (ikon di layar utama HP) diambil dari berkas-berkas ini. Setelah upload, hapus pintasan lama di HP lalu tambahkan lagi dari Chrome: menu titik tiga, "Tambahkan ke layar utama" / "Instal aplikasi".
