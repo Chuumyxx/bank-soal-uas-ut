@@ -173,6 +173,12 @@ nav.tabs button[aria-selected="true"] { background: var(--accent); color: var(--
 .note strong { font-weight: 600; }
 .badge { display: inline-block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .03em; padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
 
+.acak-pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 6px; }
+.acak-pick .btn { flex: 1 1 150px; min-height: 52px; font-size: 16px; }
+.acak-res { flex-direction: column; align-items: stretch; }
+.acak-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.acak-wrong { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.acak-wrong .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .done { margin-top: 14px; padding: 13px 15px; border-radius: 12px; border: 1px dashed var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 
 .why { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
@@ -636,7 +642,7 @@ body[data-page="start"] main.gut { padding-block: 0; }
 
 <main class="gut" id="main">
   <div id="view"></div>
-  <p class="foot">Teks soal disalin persis dari sumber, termasuk salah ketik di sumber. Penilaian memakai kunci buku bila tersedia. Selain itu jawaban berupa analisis dan diberi tanda dugaan. Jawaban tersimpan di perangkat ini saja. · v2.2</p>
+  <p class="foot">Teks soal disalin persis dari sumber, termasuk salah ketik di sumber. Penilaian memakai kunci buku bila tersedia. Selain itu jawaban berupa analisis dan diberi tanda dugaan. Jawaban tersimpan di perangkat ini saja. · v2.3</p>
 </main>
 <div id="skinsheet" hidden></div>
 
@@ -9438,6 +9444,7 @@ function renderTop() {
       <button role="tab" data-tab="latihan" aria-selected="${tab === "latihan"}">Latihan</button>
       <button role="tab" data-tab="semua" aria-selected="${tab === "semua"}">Semua soal</button>
       <button role="tab" data-tab="kunci" aria-selected="${tab === "kunci"}">Kunci &amp; hasil</button>
+      <button role="tab" data-tab="acak" aria-selected="${tab === "acak"}">Acak</button>
     </nav>`;
   }
 }
@@ -9555,6 +9562,97 @@ function viewKunci() {
   </section>`;
 }
 
+/* ---------- soal acak: 10 atau 20 soal dari semua set satu mata kuliah ---------- */
+let rq = store.get("bank.rq", null);
+const rqSave = () => store.set("bank.rq", rq);
+const rqQ = k => { const s = SET_BY_ID[k[0]]; return s && s.qs[k[1]] ? { s, q: s.qs[k[1]] } : null; };
+const rqValid = () => !!(rq && rq.c === courseId && Array.isArray(rq.ids) && rq.ids.length && rq.ids.every(k => rqQ(k)));
+function rqStart(n) {
+  const pool = [];
+  course().sets.forEach(s => s.qs.forEach((q, i) => pool.push([s.id, i])));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  rq = { c: courseId, n, ids: pool.slice(0, Math.min(n, pool.length)), a: {}, i: 0 };
+  rqSave();
+}
+function rqStatus(k) {
+  const r = rqQ(rq.ids[k]), v = rq.a[k];
+  if (v === undefined) return "";
+  const e = effective(r.s.id, r.q);
+  return !e ? "answered" : e.idx.includes(v) ? "ok" : "no";
+}
+function viewAcak() {
+  const c = course();
+  if (!rqValid()) {
+    const total = c.sets.reduce((a, s) => a + s.qs.length, 0);
+    return `<div class="col"><section class="card ${animate ? "enter" : ""}">
+      <div class="eyebrow"><span>Soal acak</span><span>${c.name}</span></div>
+      <p class="qtext">Latihan campuran dari seluruh set ${c.name}: ${c.sets.length} set, ${total} soal. Soal diambil acak dan tidak berurutan. Setiap sesi baru memilih soal yang berbeda.</p>
+      <div class="acak-pick"><button class="btn primary" type="button" data-astart="10">10 soal acak</button><button class="btn primary" type="button" data-astart="20">20 soal acak</button></div>
+      <div class="hint">Jawaban di sesi acak tidak mengubah progres di tiap set. Penilaian memakai kunci buku bila ada.</div>
+    </section></div>`;
+  }
+  const N = rq.ids.length, i = Math.min(Math.max(rq.i, 0), N - 1);
+  const { s, q } = rqQ(rq.ids[i]), a = rq.a[i], ef = effective(s.id, q);
+  const pager = rq.ids.map((k, x) => `<button type="button" data-ago="${x}" class="${rqStatus(x)}" ${x === i ? 'aria-current="true"' : ""} aria-label="Soal acak ${x + 1}">${x + 1}</button>`).join("");
+  const opts = q.o.map((txt, x) => {
+    let cl = "opt", mark = "";
+    if (a === x) cl += " sel";
+    if (a !== undefined && ef) {
+      if (ef.idx.includes(x)) { cl = "opt right"; mark = ICON.ok; }
+      else if (x === a) { cl = "opt wrong"; mark = ICON.no; }
+    }
+    const body = q.oimg ? `<span class="sym">${FIG[q.oimg[x]]}</span>` : `<span>${txt}</span>`;
+    return `<button type="button" class="${cl}" data-apick="${x}" ${a !== undefined ? "disabled" : ""}><span class="l">${L[x]}</span>${body}${mark || '<span class="mark"></span>'}</button>`;
+  }).join("");
+  const badge = ef && ef.src === "dugaan" ? `<span class="badge">${q.c === "tinggi" ? "dugaan, yakin" : "dugaan, perlu cek"}</span>` : "";
+  let note = "";
+  if (a === undefined) note = `<div class="note idle">${ICON.info}<span>Pilih satu jawaban. Pembahasan muncul setelah kamu menjawab, dan jawaban tidak bisa diganti di sesi acak.</span></div>`;
+  else if (!ef) note = `<div class="note cek">${ICON.info}<span><strong>Jawabanmu ${L[a]} dicatat.</strong> Soal ini belum punya jawaban yang bisa dipastikan. Baca pembahasan di bawah.</span></div>`;
+  else {
+    const ok = ef.idx.includes(a), who = ef.src === "buku" ? "sesuai kunci buku" : "menurut pembahasan, belum dicocokkan dengan kunci buku", kk = ef.idx.map(x => L[x]).join(" atau ");
+    note = ok ? `<div class="note ok">${ICON.ok}<span><strong>Benar</strong> ${who}.${badge}</span></div>`
+              : `<div class="note no">${ICON.no}<span><strong>Salah</strong> ${who}. Jawabanmu ${L[a]}, jawaban yang dimaksud ${kk}.${badge}</span></div>`;
+  }
+  const fig = semuaFig(q);
+  let done = "";
+  if (rq.ids.every((k, x) => rq.a[x] !== undefined)) {
+    let ok = 0, no = 0, na = 0; const wrong = [];
+    rq.ids.forEach((k, x) => { const st = rqStatus(x); if (st === "ok") ok++; else if (st === "no") { no++; const r = rqQ(k); wrong.push(`<li><button type="button" class="linkbtn" data-ago="${x}">Soal acak ${x + 1}</button> · ${r.s.name} · Soal ${r.q.n}</li>`); } else na++; });
+    const graded = ok + no;
+    done = `<div class="done acak-res"><span><strong>Sesi selesai.</strong> Benar ${ok} dari ${graded} yang dinilai${graded ? ` (nilai ${Math.round(ok / graded * 100)})` : ""}${na ? `, ${na} soal belum bisa dinilai` : ""}.</span>
+      <span class="acak-btns"><button class="btn small primary" type="button" data-astart="${rq.n}">${rq.n} soal acak baru</button><button class="btn small" type="button" data-areset>Ganti jumlah</button></span>
+      ${wrong.length ? `<ul class="acak-wrong">${wrong.join("")}</ul>` : ""}</div>`;
+  }
+  return `<div class="col">
+  <div class="pager" aria-label="Pilih soal acak">${pager}</div>
+    <section class="card q ${animate ? "enter" : ""}">
+      <div class="progress" aria-hidden="true"><i style="width:${(i + 1) / N * 100}%"></i></div>
+      <div class="eyebrow"><span>Soal acak ${i + 1} dari ${N}</span><span>${s.name} · Soal ${q.n}</span></div>
+      ${q.figFirst ? fig : ""}<p class="qtext"><span class="qno">${i + 1}.</span> ${q.t}</p>
+      ${q.figFirst ? "" : fig}
+      <div class="opts">${opts}</div>
+      ${note}
+      ${a !== undefined ? whyBox(s, q, a) : ""}
+      ${done}
+      <div class="nav">
+        <button class="btn" type="button" data-astep="-1" ${i === 0 ? "disabled" : ""}>Sebelumnya</button>
+        <button class="btn" type="button" data-areset>Akhiri sesi</button>
+        <button class="btn primary" type="button" data-astep="1" ${i === N - 1 ? "disabled" : ""}>Berikutnya</button>
+      </div>
+      <div class="hint">Pintasan: tekan A-D untuk menjawab, panah kiri atau kanan untuk pindah soal.</div>
+    </section>
+  </div>`;
+}
+function pickAcak(v) {
+  if (!rqValid()) return;
+  const i = rq.i;
+  if (rq.a[i] !== undefined) return;
+  rq.a[i] = v; rqSave(); render();
+  const r = rqQ(rq.ids[i]), ef = effective(r.s.id, r.q);
+  if (ef) snd.play(ef.idx.includes(v));
+  const sel = $(".opt.sel, .opt.right, .opt.wrong"); if (sel) sel.focus();
+}
+
 const UT_LOGO = "data:image/png;base64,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";
 function viewStart() {
   return `<section class="start">
@@ -9577,7 +9675,7 @@ function render() {
   renderHero(); renderTop();
   const ss = $("#sets"), sb = ss && ss.querySelector('[aria-pressed="true"]');
   if (sb) ss.scrollLeft = sb.offsetLeft - (ss.clientWidth - sb.offsetWidth) / 2;
-  $("#view").innerHTML = page === "home" ? "" : tab === "latihan" ? viewLatihan() : tab === "semua" ? viewSemua() : viewKunci();
+  $("#view").innerHTML = page === "home" ? "" : tab === "latihan" ? viewLatihan() : tab === "semua" ? viewSemua() : tab === "acak" ? viewAcak() : viewKunci();
   animate = false;
 }
 
@@ -9601,7 +9699,7 @@ document.addEventListener("click", e => { const el = $("#skinsheet"); if (e.targ
 /* ---------- navigasi ---------- */
 function go(hash) { try { location.hash = hash; } catch (e) {} }
 function route(h) {
-  if (["latihan", "semua", "kunci"].includes(h)) { page = "course"; tab = h; }
+  if (["latihan", "semua", "kunci", "acak"].includes(h)) { page = "course"; tab = h; }
   else if (h === "mapel") page = "home";
   else page = "start";
   animate = true; render();
@@ -9625,6 +9723,11 @@ document.addEventListener("click", e => {
   if (t.dataset.tab) { go(t.dataset.tab); route(t.dataset.tab); return; }
   if (page !== "course") return;
   const s = curSet();
+  if (t.dataset.astart) { rqStart(+t.dataset.astart); animate = true; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.hasAttribute("data-areset")) { rq = null; store.set("bank.rq", null); animate = true; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.dataset.ago !== undefined) { if (rqValid()) { rq.i = +t.dataset.ago; rqSave(); animate = true; render(); alignTo(".pager"); } return; }
+  if (t.dataset.astep) { if (rqValid()) { rq.i = Math.min(rq.ids.length - 1, Math.max(0, rq.i + +t.dataset.astep)); rqSave(); animate = true; render(); alignTo(".pager"); } return; }
+  if (t.dataset.apick !== undefined) { pickAcak(+t.dataset.apick); return; }
   if (t.dataset.go) { cur = +t.dataset.go; animate = true; render(); alignTo(".pager"); return; }
   if (t.dataset.step) { cur = Math.min(s.qs.length, Math.max(1, cur + +t.dataset.step)); animate = true; render(); alignTo(".pager"); return; }
   if (t.dataset.pick !== undefined) { pick(+t.dataset.pick); return; }
@@ -9647,7 +9750,15 @@ function pick(i) {
   const sel = $(".opt.sel, .opt.right, .opt.wrong"); if (sel) sel.focus();
 }
 document.addEventListener("keydown", e => {
-  if (page !== "course" || tab !== "latihan" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (page !== "course" || (tab !== "latihan" && tab !== "acak") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tab === "acak") {
+    if (!rqValid()) return;
+    const ix = "abcd".indexOf(e.key.toLowerCase()), r = rqQ(rq.ids[rq.i]);
+    if (ix > -1 && ix < r.q.o.length) { pickAcak(ix); return; }
+    if (e.key === "ArrowRight" && rq.i < rq.ids.length - 1) { rq.i++; rqSave(); animate = true; render(); }
+    if (e.key === "ArrowLeft" && rq.i > 0) { rq.i--; rqSave(); animate = true; render(); }
+    return;
+  }
   const k = e.key.toLowerCase(), s = curSet();
   const idx = "abcd".indexOf(k);
   if (idx > -1 && idx < curQ().o.length) { pick(idx); return; }

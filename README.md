@@ -16,3 +16,5 @@ Aplikasi latihan soal satu file (`index.html`), jalan di PC dan HP, tanpa instal
 ## Berkas yang harus ikut di-upload
 `index.html`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`, `sw.js` (agar bisa dibuka tanpa internet).
 Ikon aplikasi (ikon di layar utama HP) diambil dari berkas-berkas ini. Setelah upload, hapus pintasan lama di HP lalu tambahkan lagi dari Chrome: menu titik tiga, "Tambahkan ke layar utama" / "Instal aplikasi".
+
+- Tab **Acak** di tiap mata kuliah: sesi 10 atau 20 soal acak dari semua set mata kuliah itu, dengan pembahasan dan nilai akhir sesi.
