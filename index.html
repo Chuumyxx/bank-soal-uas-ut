@@ -181,6 +181,17 @@ nav.tabs button[aria-selected="true"] { background: var(--accent); color: var(--
 .acak-wrong .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .done { margin-top: 14px; padding: 13px 15px; border-radius: 12px; border: 1px dashed var(--accent); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 
+.nav .btn { white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+.whywrong { margin-top: 16px; border: 1px solid var(--bad); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.whywrong h3 { margin: 0; padding: 11px 15px; display: flex; align-items: center; gap: 8px; font-family: var(--f-display); font-size: 14px; font-weight: 700; background: var(--bad-soft); color: var(--bad); }
+.whywrong h3 svg { width: 18px; height: 18px; flex: none; }
+.ww { padding: 13px 15px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+.ww .ww-k { display: inline-block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
+.ww.bad .ww-k { background: var(--bad-soft); color: var(--bad); }
+.ww.good .ww-k { background: var(--good-soft); color: var(--good); }
+.ww em { display: block; font-style: normal; font-weight: 700; margin-bottom: 3px; }
+.ww p { margin: 0; color: var(--muted); }
+.ww-note { margin: 0; padding: 10px 15px 13px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); }
 .why { margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .why h3 { margin: 0; padding: 11px 15px; font-family: var(--f-display); font-size: 14px; font-weight: 600; background: var(--surface-2); }
 .why ul { list-style: none; margin: 0; padding: 0; }
@@ -642,7 +653,7 @@ body[data-page="start"] main.gut { padding-block: 0; }
 
 <main class="gut" id="main">
   <div id="view"></div>
-  <p class="foot">Teks soal disalin persis dari sumber, termasuk salah ketik di sumber. Penilaian memakai kunci buku bila tersedia. Selain itu jawaban berupa analisis dan diberi tanda dugaan. Jawaban tersimpan di perangkat ini saja. · v2.3</p>
+  <p class="foot">Teks soal disalin persis dari sumber, termasuk salah ketik di sumber. Penilaian memakai kunci buku bila tersedia. Selain itu jawaban berupa analisis dan diberi tanda dugaan. Jawaban tersimpan di perangkat ini saja. · v2.4</p>
 </main>
 <div id="skinsheet" hidden></div>
 
@@ -9461,7 +9472,17 @@ function whyBox(s, q, a) {
     const label = q.oimg ? `Simbol ${L[i]}` : txt;
     return `<li class="${isKey ? "is-key" : ""} ${isPick ? "is-pick" : ""}"><span class="k">${L[i]}.</span><span>${tags.length ? `<span class="tag">${tags.join(" · ")}</span>` : ""}<em>${label}</em><br>${q.e[i]}</span></li>`;
   }).join("");
-  return `<div class="why"><h3>Pembahasan tiap pilihan</h3><ul>${items}</ul>${q.note ? `<p class="src">${q.note}</p>` : ""}</div>`;
+  let wrong = "";
+  if (ef && a !== undefined && !ef.idx.includes(a)) {
+    const lab = i => q.oimg ? `Simbol ${L[i]}` : q.o[i];
+    const kk = ef.idx[0];
+    wrong = `<div class="whywrong"><h3>${ICON.no}<span>Kenapa jawabanmu salah</span></h3>
+      <div class="ww bad"><span class="ww-k">Jawabanmu ${L[a]}</span><em>${lab(a)}</em><p>${q.e[a]}</p></div>
+      <div class="ww good"><span class="ww-k">${ef.src === "buku" ? "Kunci buku" : "Jawaban menurut pembahasan"} ${ef.idx.map(i => L[i]).join(" atau ")}</span><em>${ef.idx.map(lab).join(" / ")}</em><p>${q.e[kk]}</p></div>
+      ${q.note ? `<p class="ww-note">${q.note}</p>` : ""}
+    </div>`;
+  }
+  return `${wrong}<div class="why"><h3>Pembahasan tiap pilihan</h3><ul>${items}</ul>${q.note ? `<p class="src">${q.note}</p>` : ""}</div>`;
 }
 
 function viewLatihan() {
@@ -9567,11 +9588,17 @@ let rq = store.get("bank.rq", null);
 const rqSave = () => store.set("bank.rq", rq);
 const rqQ = k => { const s = SET_BY_ID[k[0]]; return s && s.qs[k[1]] ? { s, q: s.qs[k[1]] } : null; };
 const rqValid = () => !!(rq && rq.c === courseId && Array.isArray(rq.ids) && rq.ids.length && rq.ids.every(k => rqQ(k)));
-function rqStart(n) {
+function rqWrongPool() {
   const pool = [];
-  course().sets.forEach(s => s.qs.forEach((q, i) => pool.push([s.id, i])));
+  course().sets.forEach(s => s.qs.forEach((q, i) => { if (status(s.id, q) === "no") pool.push([s.id, i]); }));
+  return pool;
+}
+function rqStart(n) {
+  const salah = n === "salah";
+  const pool = salah ? rqWrongPool() : [];
+  if (!salah) course().sets.forEach(s => s.qs.forEach((q, i) => pool.push([s.id, i])));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
-  rq = { c: courseId, n, ids: pool.slice(0, Math.min(n, pool.length)), a: {}, i: 0 };
+  rq = salah ? { c: courseId, n: pool.length, mode: "salah", ids: pool, a: {}, i: 0 } : { c: courseId, n, ids: pool.slice(0, Math.min(n, pool.length)), a: {}, i: 0 };
   rqSave();
 }
 function rqStatus(k) {
@@ -9583,11 +9610,12 @@ function rqStatus(k) {
 function viewAcak() {
   const c = course();
   if (!rqValid()) {
-    const total = c.sets.reduce((a, s) => a + s.qs.length, 0);
+    const total = c.sets.reduce((a, s) => a + s.qs.length, 0), nw = rqWrongPool().length;
     return `<div class="col"><section class="card ${animate ? "enter" : ""}">
       <div class="eyebrow"><span>Soal acak</span><span>${c.name}</span></div>
       <p class="qtext">Latihan campuran dari seluruh set ${c.name}: ${c.sets.length} set, ${total} soal. Soal diambil acak dan tidak berurutan. Setiap sesi baru memilih soal yang berbeda.</p>
       <div class="acak-pick"><button class="btn primary" type="button" data-astart="10">10 soal acak</button><button class="btn primary" type="button" data-astart="20">20 soal acak</button></div>
+      ${nw ? `<div class="acak-pick"><button class="btn" type="button" data-astart="salah">Ulangi ${nw} soal yang pernah salah di latihan</button></div>` : ""}
       <div class="hint">Jawaban di sesi acak tidak mengubah progres di tiap set. Penilaian memakai kunci buku bila ada.</div>
     </section></div>`;
   }
@@ -9620,14 +9648,14 @@ function viewAcak() {
     rq.ids.forEach((k, x) => { const st = rqStatus(x); if (st === "ok") ok++; else if (st === "no") { no++; const r = rqQ(k); wrong.push(`<li><button type="button" class="linkbtn" data-ago="${x}">Soal acak ${x + 1}</button> · ${r.s.name} · Soal ${r.q.n}</li>`); } else na++; });
     const graded = ok + no;
     done = `<div class="done acak-res"><span><strong>Sesi selesai.</strong> Benar ${ok} dari ${graded} yang dinilai${graded ? ` (nilai ${Math.round(ok / graded * 100)})` : ""}${na ? `, ${na} soal belum bisa dinilai` : ""}.</span>
-      <span class="acak-btns"><button class="btn small primary" type="button" data-astart="${rq.n}">${rq.n} soal acak baru</button><button class="btn small" type="button" data-areset>Ganti jumlah</button></span>
+      <span class="acak-btns"><button class="btn small primary" type="button" data-astart="${rq.mode === "salah" ? "salah" : rq.n}">${rq.mode === "salah" ? "Ulangi soal salah" : rq.n + " soal acak baru"}</button><button class="btn small" type="button" data-areset>Ganti jumlah</button></span>
       ${wrong.length ? `<ul class="acak-wrong">${wrong.join("")}</ul>` : ""}</div>`;
   }
   return `<div class="col">
   <div class="pager" aria-label="Pilih soal acak">${pager}</div>
     <section class="card q ${animate ? "enter" : ""}">
       <div class="progress" aria-hidden="true"><i style="width:${(i + 1) / N * 100}%"></i></div>
-      <div class="eyebrow"><span>Soal acak ${i + 1} dari ${N}</span><span>${s.name} · Soal ${q.n}</span></div>
+      <div class="eyebrow"><span>${rq.mode === "salah" ? "Ulang soal salah" : "Soal acak"} ${i + 1} dari ${N}</span><span>${s.name} · Soal ${q.n}</span></div>
       ${q.figFirst ? fig : ""}<p class="qtext"><span class="qno">${i + 1}.</span> ${q.t}</p>
       ${q.figFirst ? "" : fig}
       <div class="opts">${opts}</div>
@@ -9723,7 +9751,7 @@ document.addEventListener("click", e => {
   if (t.dataset.tab) { go(t.dataset.tab); route(t.dataset.tab); return; }
   if (page !== "course") return;
   const s = curSet();
-  if (t.dataset.astart) { rqStart(+t.dataset.astart); animate = true; render(); window.scrollTo({ top: 0 }); return; }
+  if (t.dataset.astart) { rqStart(t.dataset.astart === "salah" ? "salah" : +t.dataset.astart); animate = true; render(); window.scrollTo({ top: 0 }); return; }
   if (t.hasAttribute("data-areset")) { rq = null; store.set("bank.rq", null); animate = true; render(); window.scrollTo({ top: 0 }); return; }
   if (t.dataset.ago !== undefined) { if (rqValid()) { rq.i = +t.dataset.ago; rqSave(); animate = true; render(); alignTo(".pager"); } return; }
   if (t.dataset.astep) { if (rqValid()) { rq.i = Math.min(rq.ids.length - 1, Math.max(0, rq.i + +t.dataset.astep)); rqSave(); animate = true; render(); alignTo(".pager"); } return; }
